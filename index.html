@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wedding Live Camera &amp; Album</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: #09090b;
+            color: #fff;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* =========================================
+       LAYAR BLOKIR KHUSUS DESKTOP / LAPTOP
+       ========================================= */
+        #desktop-block-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: radial-gradient(circle at top, #1f1f23 0%, #09090b 75%);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            text-align: center;
+        }
+
+        .block-card {
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 24px;
+            padding: 32px 28px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .block-icon {
+            font-size: 2.6rem;
+            margin-bottom: 10px;
+        }
+
+        .block-card h2 {
+            font-size: 1.35rem;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .block-card p {
+            font-size: 0.88rem;
+            color: #a1a1aa;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .desktop-qr-box {
+            background: #fff;
+            padding: 14px;
+            border-radius: 16px;
+            margin-bottom: 16px;
+        }
+
+        .block-hint {
+            font-size: 0.78rem;
+            color: #fda4af;
+            font-weight: 500;
+        }
+
+        /* =========================================
+       VIEW 1: HALAMAN KAMERA LANGSUNG (HP ONLY)
+       ========================================= */
+        #view-camera {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #000;
+        }
+
+        video#video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+
+        .mirror {
+            transform: scaleX(-1);
+        }
+
+        #flash-fx {
+            position: absolute;
+            inset: 0;
+            background: #fff;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 15;
+            transition: opacity 0.15s ease-out;
+        }
+
+        /* Overlay Input Nama Transparan */
+        #identity-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            background: rgba(0, 0, 0, 0.68);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .identity-card {
+            width: 100%;
+            max-width: 360px;
+            background: rgba(24, 24, 27, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .identity-card h2 {
+            font-size: 1.35rem;
+            margin-bottom: 6px;
+        }
+
+        .identity-card p {
+            color: #d4d4d8;
+            font-size: 0.85rem;
+            margin-bottom: 18px;
+        }
+
+        .identity-card input {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 12px;
+            border: 1px solid #52525b;
+            background: rgba(9, 9, 11, 0.85);
+            color: #fff;
+            font-size: 1rem;
+            margin-bottom: 14px;
+            outline: none;
+            text-align: center;
+        }
+
+        .identity-card input:focus {
+            border-color: #e11d48;
+        }
+
+        .identity-card button {
+            width: 100%;
+            padding: 13px;
+            border-radius: 12px;
+            border: none;
+            background: #e11d48;
+            color: #fff;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        /* Header Melayang */
+        .top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 25;
+            padding: 14px 16px;
+            background: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.35) 75%, transparent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow: hidden;
+        }
+
+        .badge {
+            font-size: 0.82rem;
+            background: rgba(24, 24, 27, 0.85);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 6px 12px;
+            border-radius: 20px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 175px;
+        }
+
+        .btn-edit {
+            background: none;
+            border: none;
+            color: #fda4af;
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-decoration: underline;
+            white-space: nowrap;
+        }
+
+        .btn-switch-view {
+            background: #e11d48;
+            border: none;
+            color: #fff;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(225, 29, 72, 0.4);
+        }
+
+        /* Indikator Rekaman Video */
+        #rec-indicator {
+            display: none;
+            position: absolute;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            background: rgba(220, 38, 38, 0.9);
+            color: #fff;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .rec-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #fff;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0.2;
+            }
+        }
+
+        /* Kontrol Bawah Kamera */
+        .bottom-dock {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 12;
+            padding: 14px 24px 28px;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.88) 35%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .mode-switcher {
+            display: flex;
+            background: rgba(24, 24, 27, 0.8);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 20px;
+            padding: 3px;
+        }
+
+        .mode-btn {
+            background: none;
+            border: none;
+            color: #a1a1aa;
+            padding: 5px 16px;
+            border-radius: 16px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .mode-btn.active {
+            background: #fff;
+            color: #09090b;
+        }
+
+        .controls {
+            width: 100%;
+            max-width: 440px;
+            padding: 0 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-shutter {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            background: #fff;
+            border: 5px solid rgba(255, 255, 255, 0.35);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+
+        .btn-shutter:active {
+            transform: scale(0.92);
+        }
+
+        .btn-shutter.video-ready {
+            background: #ef4444;
+            border-color: rgba(255, 255, 255, 0.45);
+        }
+
+        .btn-shutter.recording {
+            background: transparent;
+            border-color: #ef4444;
+        }
+
+        .btn-shutter.recording::after {
+            content: '';
+            width: 26px;
+            height: 26px;
+            background: #ef4444;
+            border-radius: 6px;
+        }
+
+        .btn-icon {
+            background: rgba(39, 39, 42, 0.8);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .btn-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Layar Peringatan Jika Izin Kamera Ditolak */
+        #camera-blocked-box {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: #121215;
+            z-index: 20;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            text-align: center;
+            gap: 12px;
+        }
+
+        #camera-blocked-box h3 {
+            font-size: 1.15rem;
+            color: #fff;
+        }
+
+        #camera-blocked-box p {
+            color: #a1a1aa;
+            font-size: 0.86rem;
+            line-height: 1.5;
+            max-width: 320px;
+        }
+
+        .btn-retry-cam {
+            background: #e11d48;
+            border: none;
+            color: #fff;
+            padding: 13px 22px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            cursor: pointer;
+            width: 100%;
+            max-width: 270px;
+        }
+
+        .btn-copy-link {
+            background: #27272a;
+            border: 1px solid #3f3f46;
+            color: #fff;
+            padding: 12px 22px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+            width: 100%;
+            max-width: 270px;
+        }
+
+        /* =========================================
+       VIEW 2A & 2B: PILIH FRAME SETELAH TAKE FOTO / VIDEO
+       ========================================= */
+        #view-editor,
+        #view-video-editor {
+            display: none;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background: #09090b;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .editor-header {
+            padding: 13px 16px;
+            text-align: center;
+            font-size: 0.95rem;
+            font-weight: 600;
+            background: #18181b;
+            border-bottom: 1px solid #27272a;
+        }
+
+        .editor-preview {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow: hidden;
+            background: #09090b;
+            position: relative;
+        }
+
+        .editor-preview img#framed-preview-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+        }
+
+        .video-preview-stage {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+        }
+
+        .video-preview-stage video {
+            max-width: 100%;
+            max-height: 62dvh;
+            display: block;
+            object-fit: contain;
+        }
+
+        #video-frame-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: none;
+            object-fit: fill;
+        }
+
+        .editor-panel {
+            background: #18181b;
+            border-top: 1px solid #27272a;
+            padding: 14px 16px 22px;
+        }
+
+        .frame-list {
+            display: flex;
+            gap: 9px;
+            overflow-x: auto;
+            padding-bottom: 14px;
+            scrollbar-width: none;
+        }
+
+        .frame-list::-webkit-scrollbar {
+            display: none;
+        }
+
+        .frame-chip {
+            flex: 0 0 auto;
+            padding: 9px 14px;
+            border-radius: 12px;
+            background: #27272a;
+            border: 1.5px solid #3f3f46;
+            color: #e4e4e7;
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+
+        .frame-chip.active {
+            background: rgba(225, 29, 72, 0.18);
+            border-color: #e11d48;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .editor-actions {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 10px;
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        .btn-retake {
+            padding: 13px;
+            border-radius: 12px;
+            border: 1px solid #3f3f46;
+            background: #27272a;
+            color: #fff;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-upload {
+            padding: 13px;
+            border-radius: 12px;
+            border: none;
+            background: #e11d48;
+            color: #fff;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-upload:disabled,
+        .btn-retake:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* =========================================
+       VIEW 3: HALAMAN ALBUM GRID PERSEGI TERPISAH
+       ========================================= */
+        #view-album {
+            display: none;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background: #09090b;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .album-header {
+            padding: 14px 16px;
+            background: #18181b;
+            border-bottom: 1px solid #27272a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .album-header h3 {
+            font-size: 1.05rem;
+        }
+
+        .album-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            background: #27272a;
+            border: 1px solid #3f3f46;
+            color: #fff;
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-back-cam {
+            background: #e11d48;
+            border: none;
+        }
+
+        .album-grid {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+            gap: 10px;
+            align-content: start;
+        }
+
+        .photo-card {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            background: #27272a;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .video-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(4px);
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .photo-meta {
+            position: absolute;
+            inset: auto 0 0 0;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
+            padding: 22px 10px 8px;
+            font-size: 0.76rem;
+            font-weight: 500;
+            color: #f4f4f5;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .album-status {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 64px 16px;
+            color: #a1a1aa;
+            font-size: 0.92rem;
+        }
+
+        /* =========================================
+       VIEW 4: SINGLE MEDIA DETAIL VIEW (AUTOPLAY VIDEO)
+       ========================================= */
+        #view-single {
+            display: none;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 14px 16px 20px;
+        }
+
+        .single-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .single-img-wrap {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin: 12px 0;
+            position: relative;
+        }
+
+        .single-img-wrap img,
+        .single-img-wrap video {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+            background: #000;
+        }
+
+        .single-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-nav {
+            flex: 1;
+            padding: 11px;
+            border-radius: 12px;
+            border: 1px solid #3f3f46;
+            background: #18181b;
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        /* Toast Notifikasi */
+        #toast {
+            position: fixed;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #10b981;
+            color: #fff;
+            padding: 7px 16px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.25s;
+            z-index: 50;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- LAYAR BLOKIR UNTUK DESKTOP / LAPTOP -->
+    <div id="desktop-block-overlay">
+        <div class="block-card">
+            <div class="block-icon">📱</div>
+            <h2>Akses Khusus Smartphone</h2>
+            <p>Untuk menjaga keaslian momen acara, kamera hanya dapat diakses langsung melalui kamera HP dan tidak
+                mendukung unggah dari komputer.</p>
+            <div class="desktop-qr-box">
+                <div id="desktop-qrcode"></div>
+            </div>
+            <div class="block-hint">Scan QR Code di atas menggunakan kamera HP Anda</div>
+        </div>
+    </div>
+
+    <!-- VIEW 1: KAMERA LANGSUNG (HP ONLY) -->
+    <div id="view-camera">
+        <video id="video" autoplay playsinline muted></video>
+        <div id="flash-fx"></div>
+
+        <div class="top-bar">
+            <div class="user-info">
+                <span class="badge">📸 <strong id="display-name">-</strong></span>
+                <button class="btn-edit" onclick="changeIdentity()">Ubah</button>
+            </div>
+            <button class="btn-switch-view" onclick="switchView('album')">🖼️ Lihat Album</button>
+        </div>
+
+        <div id="rec-indicator"><span class="rec-dot"></span> <span id="rec-timer">00:15</span></div>
+
+        <div id="identity-overlay">
+            <form class="identity-card" onsubmit="saveIdentity(event)">
+                <h2>Abadikan Momen</h2>
+                <p>Ketik nama Anda untuk membuka kamera langsung dari HP</p>
+                <input type="text" id="guest-input" placeholder="Contoh: Raka (Teman Kampus)" maxlength="40"
+                    autocomplete="off" required>
+                <button type="submit">Buka Kamera HP</button>
+            </form>
+        </div>
+
+        <div id="camera-blocked-box">
+            <div style="font-size: 2.4rem;">📷</div>
+            <h3>Akses Kamera Langsung Diperlukan</h3>
+            <p id="cam-error-reason">Aplikasi ini hanya mengizinkan pengambilan foto &amp; video langsung dari kamera HP
+                (tidak mendukung unggah dari galeri).</p>
+            <button class="btn-retry-cam" id="btn-retry-cam" onclick="startCamera(captureMode === 'video', true)">🔄
+                Aktifkan Kamera Sekarang</button>
+            <button class="btn-copy-link" onclick="copyCameraLink()">📋 Salin Link untuk Chrome / Safari</button>
+            <button class="btn-copy-link" style="border:none; background:transparent; color:#fda4af;"
+                onclick="switchView('album')">Lihat Album Tamu →</button>
+        </div>
+
+        <div class="bottom-dock" id="live-controls">
+            <div class="mode-switcher" id="mode-switcher">
+                <button class="mode-btn active" id="mode-photo" onclick="setCaptureMode('photo')">📷 Foto</button>
+                <button class="mode-btn" id="mode-video" onclick="setCaptureMode('video')">🎥 Video (15d)</button>
+            </div>
+
+            <div class="controls">
+                <button class="btn-icon" id="thumb-btn" onclick="switchView('album')"
+                    aria-label="Buka Album">🖼️</button>
+                <button class="btn-shutter" id="shutter-btn" onclick="handleShutterClick()"
+                    aria-label="Tombol Kamera"></button>
+                <button class="btn-icon" id="flip-btn" onclick="switchCamera()" aria-label="Ganti Kamera">🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 2A: PILIH TEMPLATE FRAME SETELAH TAKE FOTO -->
+    <div id="view-editor">
+        <div class="editor-header">Pilih Template Frame Foto</div>
+        <div class="editor-preview">
+            <img id="framed-preview-img" src="" alt="Preview Foto">
+        </div>
+        <div class="editor-panel">
+            <div class="frame-list" id="photo-frame-list">
+                <button class="frame-chip active" data-frame="none" onclick="selectPhotoFrame('none', this)">🚫
+                    Polos</button>
+                <button class="frame-chip" data-frame="polaroid" onclick="selectPhotoFrame('polaroid', this)">🤍
+                    Polaroid</button>
+                <button class="frame-chip" data-frame="gold" onclick="selectPhotoFrame('gold', this)">✨ Classic
+                    Gold</button>
+                <button class="frame-chip" data-frame="cinema" onclick="selectPhotoFrame('cinema', this)">🎬 Dark
+                    Editorial</button>
+                <button class="frame-chip" data-frame="stamp" onclick="selectPhotoFrame('stamp', this)">🏷️ Minimal
+                    Stamp</button>
+            </div>
+            <div class="editor-actions">
+                <button class="btn-retake" onclick="retakeMedia()">🔄 Foto Ulang</button>
+                <button class="btn-upload" onclick="confirmAndUploadPhoto()">☁️ Unggah ke Album</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 2B: PILIH TEMPLATE FRAME SETELAH REKAM VIDEO -->
+    <div id="view-video-editor">
+        <div class="editor-header">Pilih Template Frame Video</div>
+        <div class="editor-preview">
+            <div class="video-preview-stage">
+                <video id="recorded-preview-video" controls playsinline loop></video>
+                <img id="video-frame-overlay" src="" alt="">
+            </div>
+        </div>
+        <div class="editor-panel">
+            <div class="frame-list" id="video-frame-list">
+                <button class="frame-chip active" data-frame="none" onclick="selectVideoFrame('none', this)">🚫
+                    Polos</button>
+                <button class="frame-chip" data-frame="polaroid" onclick="selectVideoFrame('polaroid', this)">🤍
+                    Polaroid</button>
+                <button class="frame-chip" data-frame="gold" onclick="selectVideoFrame('gold', this)">✨ Classic
+                    Gold</button>
+                <button class="frame-chip" data-frame="cinema" onclick="selectVideoFrame('cinema', this)">🎬 Dark
+                    Editorial</button>
+                <button class="frame-chip" data-frame="stamp" onclick="selectVideoFrame('stamp', this)">🏷️ Minimal
+                    Stamp</button>
+            </div>
+            <div class="editor-actions">
+                <button class="btn-retake" id="btn-vid-retake" onclick="retakeMedia()">🔄 Rekam Ulang</button>
+                <button class="btn-upload" id="btn-vid-upload" onclick="confirmAndUploadVideo()">☁️ Unggah
+                    Video</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 3: ALBUM TAMU (GRID PERSEGI) -->
+    <div id="view-album">
+        <div class="album-header">
+            <h3 id="album-title">Album Tamu</h3>
+            <div class="album-actions">
+                <button class="btn-sm" onclick="loadAlbumMedia()">🔄 Refresh</button>
+                <button class="btn-sm btn-back-cam" onclick="switchView('camera')">📷 Kamera</button>
+            </div>
+        </div>
+        <div class="album-grid" id="album-grid">
+            <div class="album-status">Memuat galeri...</div>
+        </div>
+    </div>
+
+    <!-- VIEW 4: SINGLE MEDIA DETAIL VIEW -->
+    <div id="view-single">
+        <div class="single-top">
+            <div>
+                <div id="single-caption" style="font-weight: 600; font-size: 0.95rem;">-</div>
+                <div id="single-time" style="font-size: 0.78rem; color: #a1a1aa;">-</div>
+            </div>
+            <button class="btn-sm btn-back-cam" onclick="closeSingleView()">✕ Kembali</button>
+        </div>
+        <div class="single-img-wrap" id="single-media-container"></div>
+        <div class="single-nav">
+            <button class="btn-nav" id="btn-prev-photo" onclick="navigateSingle(-1)">◀ Sebelumnya</button>
+            <span id="single-counter" style="font-size: 0.82rem; color: #a1a1aa;">1 / 1</span>
+            <button class="btn-nav" id="btn-next-photo" onclick="navigateSingle(1)">Berikutnya ▶</button>
+        </div>
+    </div>
+
+    <div id="toast">Mengunggah...</div>
+
+    <canvas id="raw-canvas" style="display:none;"></canvas>
+    <canvas id="output-canvas" style="display:none;"></canvas>
+    <canvas id="video-rec-canvas" style="display:none;"></canvas>
+
+    <script>
+        // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA (/exec)
+        const GAS_API_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec';
+
+        const WEDDING_CONFIG = {
+            coupleTitle: 'Arkan & Dyah',
+            hashtag: '#ARKANkujagahaDYAHini',
+            dateText: 'Desember 2026',
+            maxVideoSeconds: 15
+        };
+
+        let currentStream = null;
+        let facingMode = 'environment';
+        let captureMode = 'photo';
+        let uploadCount = 0;
+
+        let selectedPhotoFrame = 'none';
+        let finalPhotoDataUrl = '';
+        const customFrameImages = {};
+
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecording = false;
+        let recCountdown = null;
+        let rawVideoBlob = null;
+        let rawVideoObjectUrl = '';
+        let selectedVideoFrame = 'none';
+
+        let albumMediaList = [];
+        let currentMediaIndex = 0;
+
+        const video = document.getElementById('video');
+        const rawCanvas = document.getElementById('raw-canvas');
+        const outputCanvas = document.getElementById('output-canvas');
+        const videoRecCanvas = document.getElementById('video-rec-canvas');
+        const identityOverlay = document.getElementById('identity-overlay');
+        const guestInput = document.getElementById('guest-input');
+        const displayName = document.getElementById('display-name');
+        const toast = document.getElementById('toast');
+
+        function isMobileSmartphone() {
+            const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+            const isMobileUA = /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+            const isTouchTablet = (navigator.maxTouchPoints > 1) && (Math.min(window.screen.width, window.screen.height) <= 900);
+            return isMobileUA || isTouchTablet;
+        }
+
+        function switchView(viewName) {
+            document.getElementById('view-camera').style.display = (viewName === 'camera') ? 'flex' : 'none';
+            document.getElementById('view-editor').style.display = (viewName === 'editor') ? 'flex' : 'none';
+            document.getElementById('view-video-editor').style.display = (viewName === 'video-editor') ? 'flex' : 'none';
+            document.getElementById('view-album').style.display = (viewName === 'album') ? 'flex' : 'none';
+            document.getElementById('view-single').style.display = (viewName === 'single') ? 'flex' : 'none';
+
+            if (viewName === 'album') {
+                loadAlbumMedia();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!isMobileSmartphone()) {
+                document.getElementById('view-camera').style.display = 'none';
+                document.getElementById('desktop-block-overlay').style.display = 'flex';
+                new QRCode(document.getElementById('desktop-qrcode'), {
+                    text: window.location.href,
+                    width: 190,
+                    height: 190,
+                    colorDark: '#111111',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                return;
+            }
+
+            startCamera();
+            loadCustomFrames();
+
+            const savedName = localStorage.getItem('wedding_guest_name');
+            if (savedName) {
+                displayName.textContent = savedName;
+                identityOverlay.style.display = 'none';
+            } else {
+                setTimeout(() => guestInput.focus(), 200);
+            }
+        });
+
+        function copyCameraLink() {
+            const currentUrl = window.location.href;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(currentUrl)
+                    .then(() => showToast('✓ Link disalin! Tempel di Chrome / Safari'))
+                    .catch(() => prompt('Salin link ini lalu buka di Chrome / Safari:', currentUrl));
+            } else {
+                prompt('Salin link ini lalu buka di Chrome / Safari:', currentUrl);
+            }
+        }
+
+        /* --- KOMUNIKASI API KE GOOGLE APPS SCRIPT --- */
+        async function loadCustomFrames() {
+            try {
+                const response = await fetch(`${GAS_API_URL}?action=frames`);
+                const res = await response.json();
+                if (res.status !== 'success' || !res.frames.length) return;
+
+                const photoList = document.getElementById('photo-frame-list');
+                const videoList = document.getElementById('video-frame-list');
+
+                res.frames.forEach((item) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        customFrameImages[item.id] = img;
+
+                        const pBtn = document.createElement('button');
+                        pBtn.className = 'frame-chip';
+                        pBtn.setAttribute('data-frame', item.id);
+                        pBtn.textContent = `🖼️ ${item.name}`;
+                        pBtn.onclick = () => selectPhotoFrame(item.id, pBtn);
+                        const pPolos = photoList.querySelector('[data-frame="none"]');
+                        photoList.insertBefore(pBtn, pPolos ? pPolos.nextSibling : null);
+
+                        const vBtn = document.createElement('button');
+                        vBtn.className = 'frame-chip';
+                        vBtn.setAttribute('data-frame', item.id);
+                        vBtn.textContent = `🖼️ ${item.name}`;
+                        vBtn.onclick = () => selectVideoFrame(item.id, vBtn);
+                        const vPolos = videoList.querySelector('[data-frame="none"]');
+                        videoList.insertBefore(vBtn, vPolos ? vPolos.nextSibling : null);
+                    };
+                    img.src = item.dataUrl;
+                });
+            } catch (e) { }
+        }
+
+        async function postMediaToGas(payload) {
+            const response = await fetch(GAS_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+            return await response.json();
+        }
+
+        function saveIdentity(e) {
+            if (e) e.preventDefault();
+            const name = guestInput.value.trim();
+            if (!name) return;
+            localStorage.setItem('wedding_guest_name', name);
+            displayName.textContent = name;
+            identityOverlay.style.display = 'none';
+            if (!currentStream) startCamera();
+        }
+
+        function changeIdentity() {
+            guestInput.value = localStorage.getItem('wedding_guest_name') || '';
+            identityOverlay.style.display = 'flex';
+            setTimeout(() => guestInput.focus(), 100);
+        }
+
+        async function startCamera(withAudio = false, isManualRetry = false) {
+            const retryBtn = document.getElementById('btn-retry-cam');
+            const reasonEl = document.getElementById('cam-error-reason');
+
+            if (isManualRetry && retryBtn) {
+                retryBtn.disabled = true;
+                retryBtn.textContent = '⏳ Meminta izin kamera...';
+            }
+
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('camera-blocked-box').style.display = 'flex';
+                document.getElementById('live-controls').style.display = 'none';
+                if (reasonEl) {
+                    reasonEl.innerHTML = 'Browser bawaan aplikasi (WA/IG) memblokir akses kamera.<br><br>Ketuk ikon <strong>⋮ (titik tiga)</strong> di pojok kanan atas lalu pilih <strong>Buka di Chrome / Safari</strong>.';
+                }
+                if (isManualRetry) {
+                    showToast('Buka link ini lewat Chrome atau Safari', '#ef4444');
+                    retryBtn.disabled = false;
+                    retryBtn.textContent = '🔄 Aktifkan Kamera Sekarang';
+                }
+                return;
+            }
+
+            try {
+                currentStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: facingMode,
+                        width: { ideal: withAudio ? 1280 : 1920 },
+                        height: { ideal: withAudio ? 720 : 1080 }
+                    },
+                    audio: withAudio
+                });
+                video.srcObject = currentStream;
+                video.classList.toggle('mirror', facingMode === 'user');
+                document.getElementById('camera-blocked-box').style.display = 'none';
+                document.getElementById('live-controls').style.display = 'flex';
+            } catch (err) {
+                if (withAudio) return startCamera(false, isManualRetry);
+
+                document.getElementById('camera-blocked-box').style.display = 'flex';
+                document.getElementById('live-controls').style.display = 'none';
+
+                if (reasonEl) {
+                    if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+                        reasonEl.innerHTML = 'Izin kamera diblokir oleh browser.<br><br>Ketuk ikon <strong>Gembok / Pengaturan Situs</strong> di sebelah kolom alamat URL atas, ubah izin <strong>Kamera</strong> menjadi <strong>Izinkan (Allow)</strong>, lalu muat ulang halaman.';
+                    } else if (err && err.name === 'NotReadableError') {
+                        reasonEl.innerHTML = 'Kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi kamera lain lalu coba lagi.';
+                    } else {
+                        reasonEl.innerHTML = 'Tidak dapat membuka kamera (' + (err.name || 'Error') + '). Pastikan dibuka langsung lewat <strong>Google Chrome / Safari</strong>.';
+                    }
+                }
+
+                if (isManualRetry) {
+                    showToast('Izin kamera masih diblokir browser', '#ef4444');
+                }
+            } finally {
+                if (retryBtn) {
+                    retryBtn.disabled = false;
+                    retryBtn.textContent = '🔄 Aktifkan Kamera Sekarang';
+                }
+            }
+        }
+
+        function switchCamera() {
+            if (isRecording) return;
+            facingMode = facingMode === 'environment' ? 'user' : 'environment';
+            startCamera(captureMode === 'video');
+        }
+
+        function setCaptureMode(mode) {
+            if (isRecording || captureMode === mode) return;
+            captureMode = mode;
+
+            document.getElementById('mode-photo').classList.toggle('active', mode === 'photo');
+            document.getElementById('mode-video').classList.toggle('active', mode === 'video');
+
+            const shutterBtn = document.getElementById('shutter-btn');
+            shutterBtn.classList.toggle('video-ready', mode === 'video');
+
+            startCamera(mode === 'video');
+        }
+
+        function handleShutterClick() {
+            if (!currentStream) {
+                startCamera(captureMode === 'video', true);
+                return;
+            }
+            if (captureMode === 'photo') {
+                capturePhoto();
+            } else {
+                if (!isRecording) {
+                    startVideoRecording();
+                } else {
+                    stopVideoRecording();
+                }
+            }
+        }
+
+        function triggerFlash() {
+            const flash = document.getElementById('flash-fx');
+            flash.style.opacity = '0.85';
+            setTimeout(() => { flash.style.opacity = '0'; }, 120);
+        }
+
+        function showToast(msg, bg = '#10b981') {
+            toast.textContent = msg;
+            toast.style.background = bg;
+            toast.style.opacity = '1';
+            setTimeout(() => { toast.style.opacity = '0'; }, 3200);
+        }
+
+        /* --- HELPER RENDERING FRAME --- */
+        function drawImageCover(ctx, source, srcW, srcH, targetX, targetY, targetW, targetH) {
+            const srcRatio = srcW / srcH;
+            const targetRatio = targetW / targetH;
+            let drawW, drawH, offsetX, offsetY;
+
+            if (srcRatio > targetRatio) {
+                drawH = targetH;
+                drawW = srcW * (targetH / srcH);
+                offsetX = targetX + (targetW - drawW) / 2;
+                offsetY = targetY;
+            } else {
+                drawW = targetW;
+                drawH = srcH * (targetW / srcW);
+                offsetX = targetX;
+                offsetY = targetY + (targetH - drawH) / 2;
+            }
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(targetX, targetY, targetW, targetH);
+            ctx.clip();
+            ctx.drawImage(source, offsetX, offsetY, drawW, drawH);
+            ctx.restore();
+        }
+
+        function drawFrameDecoration(ctx, w, h, frameId) {
+            const guestName = localStorage.getItem('wedding_guest_name') || 'Tamu';
+
+            if (frameId.startsWith('custom_') && customFrameImages[frameId]) {
+                ctx.drawImage(customFrameImages[frameId], 0, 0, w, h);
+
+            } else if (frameId === 'polaroid') {
+                const padSide = Math.round(w * 0.055);
+                const padTop = padSide;
+                const padBottom = Math.round(w * 0.22);
+
+                ctx.fillStyle = '#faf8f5';
+                ctx.fillRect(0, 0, w, padTop);
+                ctx.fillRect(0, h - padBottom, w, padBottom);
+                ctx.fillRect(0, padTop, padSide, h - padTop - padBottom);
+                ctx.fillRect(w - padSide, padTop, padSide, h - padTop - padBottom);
+
+                ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+                ctx.lineWidth = Math.max(2, Math.round(w * 0.002));
+                ctx.strokeRect(padSide, padTop, w - padSide * 2, h - padTop - padBottom);
+
+                const centerX = w / 2;
+                const textStartY = h - padBottom + Math.round(padBottom * 0.44);
+
+                ctx.fillStyle = '#1f2937';
+                ctx.textAlign = 'center';
+                ctx.font = `italic bold ${Math.round(w * 0.048)}px Georgia, serif`;
+                ctx.fillText(WEDDING_CONFIG.coupleTitle, centerX, textStartY);
+
+                ctx.fillStyle = '#6b7280';
+                ctx.font = `${Math.round(w * 0.025)}px system-ui, sans-serif`;
+                ctx.fillText(`${WEDDING_CONFIG.hashtag}  •  📸 ${guestName}`, centerX, textStartY + Math.round(w * 0.045));
+
+            } else if (frameId === 'gold') {
+                const grad = ctx.createLinearGradient(0, h * 0.72, 0, h);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(1, 'rgba(0,0,0,0.72)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, h * 0.72, w, h * 0.28);
+
+                const inset1 = Math.round(w * 0.032);
+                const inset2 = Math.round(w * 0.044);
+                ctx.strokeStyle = '#e5c158';
+                ctx.lineWidth = Math.max(2, Math.round(w * 0.004));
+                ctx.strokeRect(inset1, inset1, w - inset1 * 2, h - inset1 * 2);
+
+                ctx.strokeStyle = 'rgba(229, 193, 88, 0.55)';
+                ctx.lineWidth = Math.max(1, Math.round(w * 0.002));
+                ctx.strokeRect(inset2, inset2, w - inset2 * 2, h - inset2 * 2);
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fef3c7';
+                ctx.font = `bold ${Math.round(w * 0.044)}px Georgia, serif`;
+                ctx.fillText(WEDDING_CONFIG.coupleTitle, w / 2, h - Math.round(w * 0.088));
+
+                ctx.fillStyle = '#fde68a';
+                ctx.font = `${Math.round(w * 0.022)}px system-ui, sans-serif`;
+                ctx.fillText(`${WEDDING_CONFIG.dateText}  |  📸 ${guestName}`, w / 2, h - Math.round(w * 0.056));
+
+            } else if (frameId === 'cinema') {
+                const padX = Math.round(w * 0.045);
+                const padY = Math.round(h * 0.10);
+
+                ctx.fillStyle = '#121214';
+                ctx.fillRect(0, 0, w, padY);
+                ctx.fillRect(0, h - padY, w, padY);
+                ctx.fillRect(0, padY, padX, h - padY * 2);
+                ctx.fillRect(w - padX, padY, padX, h - padY * 2);
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(padX, padY, w - padX * 2, h - padY * 2);
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#a1a1aa';
+                ctx.font = `600 ${Math.round(w * 0.022)}px system-ui, sans-serif`;
+                ctx.fillText(`THE WEDDING OF ${WEDDING_CONFIG.coupleTitle.toUpperCase()}`, w / 2, Math.round(padY * 0.62));
+
+                ctx.fillStyle = '#f4f4f5';
+                ctx.font = `${Math.round(w * 0.024)}px system-ui, sans-serif`;
+                ctx.fillText(`${WEDDING_CONFIG.hashtag}   •   📸 ${guestName}`, w / 2, h - Math.round(padY * 0.38));
+
+            } else if (frameId === 'stamp') {
+                const margin = Math.round(w * 0.04);
+                const boxH = Math.round(w * 0.085);
+                const boxW = Math.round(w * 0.46);
+                const boxX = w - boxW - margin;
+                const boxY = h - boxH - margin;
+
+                ctx.fillStyle = 'rgba(15, 15, 18, 0.68)';
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, boxW, boxH, Math.round(boxH * 0.28));
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.textAlign = 'left';
+                const textX = boxX + Math.round(boxH * 0.28);
+                ctx.fillStyle = '#fff';
+                ctx.font = `bold ${Math.round(w * 0.026)}px Georgia, serif`;
+                ctx.fillText(WEDDING_CONFIG.coupleTitle, textX, boxY + Math.round(boxH * 0.46));
+
+                ctx.fillStyle = '#fda4af';
+                ctx.font = `${Math.round(w * 0.019)}px system-ui, sans-serif`;
+                ctx.fillText(`📸 ${guestName}`, textX, boxY + Math.round(boxH * 0.78));
+            }
+        }
+
+        /* =========================================
+           ALUR FOTO: TAKE LANGSUNG -> PILIH FRAME -> UNGGAH
+           ========================================= */
+        function capturePhoto() {
+            if (!currentStream) return;
+            triggerFlash();
+            prepareRawPhotoCanvas(video, video.videoWidth, video.videoHeight, facingMode === 'user');
+        }
+
+        function prepareRawPhotoCanvas(source, origW, origH, mirror) {
+            const MAX_SIZE = 1500;
+            let width = origW;
+            let height = origH;
+
+            if (width > height && width > MAX_SIZE) {
+                height = Math.round(height * (MAX_SIZE / width));
+                width = MAX_SIZE;
+            } else if (height > MAX_SIZE) {
+                width = Math.round(width * (MAX_SIZE / height));
+                height = MAX_SIZE;
+            }
+
+            rawCanvas.width = width;
+            rawCanvas.height = height;
+            const ctx = rawCanvas.getContext('2d');
+
+            if (mirror) {
+                ctx.translate(width, 0);
+                ctx.scale(-1, 1);
+            }
+            ctx.drawImage(source, 0, 0, width, height);
+
+            switchView('editor');
+            renderFramedPhoto(selectedPhotoFrame);
+        }
+
+        function selectPhotoFrame(frameId, btnEl) {
+            selectedPhotoFrame = frameId;
+            document.querySelectorAll('#photo-frame-list .frame-chip').forEach(el => el.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            renderFramedPhoto(frameId);
+        }
+
+        function renderFramedPhoto(frameId) {
+            const w = rawCanvas.width;
+            const h = rawCanvas.height;
+            const ctx = outputCanvas.getContext('2d');
+            const MAX_OUT = 1500;
+
+            if (frameId.startsWith('custom_') && customFrameImages[frameId]) {
+                const frameImg = customFrameImages[frameId];
+                let outW = frameImg.naturalWidth;
+                let outH = frameImg.naturalHeight;
+
+                if (outW > outH && outW > MAX_OUT) {
+                    outH = Math.round(outH * (MAX_OUT / outW));
+                    outW = MAX_OUT;
+                } else if (outH > MAX_OUT) {
+                    outW = Math.round(outW * (MAX_OUT / outH));
+                    outH = MAX_OUT;
+                }
+
+                outputCanvas.width = outW;
+                outputCanvas.height = outH;
+                drawImageCover(ctx, rawCanvas, w, h, 0, 0, outW, outH);
+                drawFrameDecoration(ctx, outW, outH, frameId);
+            } else {
+                outputCanvas.width = w;
+                outputCanvas.height = h;
+                ctx.drawImage(rawCanvas, 0, 0);
+                if (frameId !== 'none') {
+                    drawFrameDecoration(ctx, w, h, frameId);
+                }
+            }
+
+            finalPhotoDataUrl = outputCanvas.toDataURL('image/jpeg', 0.85);
+            document.getElementById('framed-preview-img').src = finalPhotoDataUrl;
+        }
+
+        async function confirmAndUploadPhoto() {
+            if (!finalPhotoDataUrl) return;
+            const imageToSend = finalPhotoDataUrl;
+
+            switchView('camera');
+            document.getElementById('thumb-btn').innerHTML = `<img src="${imageToSend}" alt="Last">`;
+
+            const guestName = localStorage.getItem('wedding_guest_name') || 'Tamu';
+            showToast('⏳ Mengunggah foto ke album...', '#f59e0b');
+
+            try {
+                const res = await postMediaToGas({ name: guestName, dataUrl: imageToSend });
+                if (res.status === 'success') {
+                    uploadCount++;
+                    showToast(`✓ Foto tersimpan (${uploadCount} media)`);
+                } else {
+                    showToast('Gagal: ' + res.message, '#ef4444');
+                }
+            } catch (err) {
+                showToast('Koneksi bermasalah saat unggah.', '#ef4444');
+            }
+        }
+
+        /* =========================================
+           ALUR VIDEO: REKAM LANGSUNG -> PILIH FRAME -> UNGGAH
+           ========================================= */
+        function getSupportedVideoMime() {
+            const types = [
+                'video/mp4;codecs=h264,aac',
+                'video/mp4',
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm'
+            ];
+            for (const t of types) {
+                if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+            }
+            return '';
+        }
+
+        function startVideoRecording() {
+            if (!currentStream) return;
+            if (!window.MediaRecorder) {
+                alert('Browser HP Anda tidak mendukung perekaman video langsung. Gunakan mode Foto atau buka lewat Chrome/Safari.');
+                return;
+            }
+
+            recordedChunks = [];
+            const mimeType = getSupportedVideoMime();
+            const options = { videoBitsPerSecond: 1800000 };
+            if (mimeType) options.mimeType = mimeType;
+
+            try {
+                mediaRecorder = new MediaRecorder(currentStream, options);
+            } catch (e) {
+                mediaRecorder = new MediaRecorder(currentStream);
+            }
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    recordedChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                const finalMime = mediaRecorder.mimeType || 'video/mp4';
+                rawVideoBlob = new Blob(recordedChunks, { type: finalMime });
+                openVideoFrameEditor(rawVideoBlob);
+            };
+
+            mediaRecorder.start(200);
+            isRecording = true;
+
+            const shutterBtn = document.getElementById('shutter-btn');
+            shutterBtn.classList.remove('video-ready');
+            shutterBtn.classList.add('recording');
+            document.getElementById('mode-switcher').style.visibility = 'hidden';
+            document.getElementById('flip-btn').style.visibility = 'hidden';
+
+            let remaining = WEDDING_CONFIG.maxVideoSeconds;
+            const recInd = document.getElementById('rec-indicator');
+            const recTimer = document.getElementById('rec-timer');
+            recTimer.textContent = `00:${String(remaining).padStart(2, '0')}`;
+            recInd.style.display = 'flex';
+
+            recCountdown = setInterval(() => {
+                remaining--;
+                recTimer.textContent = `00:${String(Math.max(0, remaining)).padStart(2, '0')}`;
+                if (remaining <= 0) {
+                    stopVideoRecording();
+                }
+            }, 1000);
+        }
+
+        function stopVideoRecording() {
+            if (!isRecording) return;
+            isRecording = false;
+            clearInterval(recCountdown);
+
+            document.getElementById('rec-indicator').style.display = 'none';
+            const shutterBtn = document.getElementById('shutter-btn');
+            shutterBtn.classList.remove('recording');
+            shutterBtn.classList.add('video-ready');
+            document.getElementById('mode-switcher').style.visibility = 'visible';
+            document.getElementById('flip-btn').style.visibility = 'visible';
+
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+        }
+
+        function openVideoFrameEditor(blob) {
+            if (rawVideoObjectUrl) URL.revokeObjectURL(rawVideoObjectUrl);
+            rawVideoObjectUrl = URL.createObjectURL(blob);
+
+            const previewVid = document.getElementById('recorded-preview-video');
+            previewVid.src = rawVideoObjectUrl;
+            previewVid.play().catch(() => { });
+
+            switchView('video-editor');
+            updateVideoOverlayPreview(selectedVideoFrame);
+        }
+
+        function selectVideoFrame(frameId, btnEl) {
+            selectedVideoFrame = frameId;
+            document.querySelectorAll('#video-frame-list .frame-chip').forEach(el => el.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            updateVideoOverlayPreview(frameId);
+        }
+
+        function updateVideoOverlayPreview(frameId) {
+            const overlayImg = document.getElementById('video-frame-overlay');
+            const previewVid = document.getElementById('recorded-preview-video');
+
+            if (frameId === 'none') {
+                overlayImg.style.display = 'none';
+                overlayImg.src = '';
+                return;
+            }
+
+            if (frameId.startsWith('custom_') && customFrameImages[frameId]) {
+                overlayImg.src = customFrameImages[frameId].src;
+                overlayImg.style.display = 'block';
+                return;
+            }
+
+            const w = previewVid.videoWidth || 720;
+            const h = previewVid.videoHeight || 1280;
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = w;
+            tempCanvas.height = h;
+            const tCtx = tempCanvas.getContext('2d');
+            drawFrameDecoration(tCtx, w, h, frameId);
+
+            overlayImg.src = tempCanvas.toDataURL('image/png');
+            overlayImg.style.display = 'block';
+        }
+
+        function confirmAndUploadVideo() {
+            if (!rawVideoBlob) return;
+
+            if (selectedVideoFrame === 'none') {
+                uploadVideoBlob(rawVideoBlob);
+                return;
+            }
+
+            const uploadBtn = document.getElementById('btn-vid-upload');
+            const retakeBtn = document.getElementById('btn-vid-retake');
+            uploadBtn.disabled = true;
+            retakeBtn.disabled = true;
+            uploadBtn.textContent = '⏳ Memasang Frame...';
+
+            renderFramedVideoBlob(rawVideoBlob, selectedVideoFrame)
+                .then((framedBlob) => {
+                    uploadBtn.disabled = false;
+                    retakeBtn.disabled = false;
+                    uploadBtn.textContent = '☁️ Unggah Video';
+                    uploadVideoBlob(framedBlob);
+                })
+                .catch(() => {
+                    uploadBtn.disabled = false;
+                    retakeBtn.disabled = false;
+                    uploadBtn.textContent = '☁️ Unggah Video';
+                    uploadVideoBlob(rawVideoBlob);
+                });
+        }
+
+        function renderFramedVideoBlob(sourceBlob, frameId) {
+            return new Promise((resolve, reject) => {
+                if (!videoRecCanvas.captureStream || !window.MediaRecorder) {
+                    return reject('Unsupported');
+                }
+
+                const offVideo = document.createElement('video');
+                offVideo.src = URL.createObjectURL(sourceBlob);
+                offVideo.playsInline = true;
+                offVideo.muted = false;
+
+                offVideo.onloadedmetadata = () => {
+                    let vidW = offVideo.videoWidth || 720;
+                    let vidH = offVideo.videoHeight || 1280;
+
+                    if (frameId.startsWith('custom_') && customFrameImages[frameId]) {
+                        const fImg = customFrameImages[frameId];
+                        vidH = 960;
+                        vidW = Math.round(960 * (fImg.naturalWidth / fImg.naturalHeight));
+                    } else {
+                        const scale = Math.min(1, 960 / Math.max(vidW, vidH));
+                        vidW = Math.round(vidW * scale);
+                        vidH = Math.round(vidH * scale);
+                    }
+
+                    videoRecCanvas.width = vidW;
+                    videoRecCanvas.height = vidH;
+                    const vCtx = videoRecCanvas.getContext('2d');
+
+                    const canvasStream = videoRecCanvas.captureStream(30);
+                    try {
+                        const vidStream = offVideo.captureStream ? offVideo.captureStream() : (offVideo.mozCaptureStream ? offVideo.mozCaptureStream() : null);
+                        if (vidStream && vidStream.getAudioTracks().length > 0) {
+                            canvasStream.addTrack(vidStream.getAudioTracks()[0]);
+                        }
+                    } catch (e) { }
+
+                    const chunks = [];
+                    const mimeType = getSupportedVideoMime();
+                    const options = { videoBitsPerSecond: 1800000 };
+                    if (mimeType) options.mimeType = mimeType;
+
+                    let recorder;
+                    try {
+                        recorder = new MediaRecorder(canvasStream, options);
+                    } catch (e) {
+                        recorder = new MediaRecorder(canvasStream);
+                    }
+
+                    recorder.ondataavailable = (ev) => {
+                        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+                    };
+
+                    recorder.onstop = () => {
+                        URL.revokeObjectURL(offVideo.src);
+                        const finalMime = recorder.mimeType || 'video/mp4';
+                        resolve(new Blob(chunks, { type: finalMime }));
+                    };
+
+                    let animId;
+                    function drawLoop() {
+                        if (offVideo.paused || offVideo.ended) return;
+                        drawImageCover(vCtx, offVideo, offVideo.videoWidth, offVideo.videoHeight, 0, 0, vidW, vidH);
+                        drawFrameDecoration(vCtx, vidW, vidH, frameId);
+                        animId = requestAnimationFrame(drawLoop);
+                    }
+
+                    offVideo.onended = () => {
+                        cancelAnimationFrame(animId);
+                        if (recorder.state !== 'inactive') recorder.stop();
+                    };
+
+                    offVideo.currentTime = 0;
+                    offVideo.play().then(() => {
+                        recorder.start(200);
+                        drawLoop();
+                    }).catch(reject);
+                };
+
+                offVideo.onerror = reject;
+            });
+        }
+
+        function uploadVideoBlob(blobToUpload) {
+            const previewVid = document.getElementById('recorded-preview-video');
+            previewVid.pause();
+            previewVid.src = '';
+
+            switchView('camera');
+            const guestName = localStorage.getItem('wedding_guest_name') || 'Tamu';
+            showToast('⏳ Mengunggah video ke album...', '#f59e0b');
+
+            const reader = new FileReader();
+            reader.onloadend = async () => {
+                try {
+                    const res = await postMediaToGas({ name: guestName, dataUrl: reader.result });
+                    if (res.status === 'success') {
+                        uploadCount++;
+                        showToast(`✓ Video tersimpan (${uploadCount} media)`);
+                    } else {
+                        showToast('Gagal unggah video: ' + res.message, '#ef4444');
+                    }
+                } catch (err) {
+                    showToast('Koneksi bermasalah / ukuran video terlalu besar.', '#ef4444');
+                }
+            };
+            reader.readAsDataURL(blobToUpload);
+        }
+
+        function retakeMedia() {
+            finalPhotoDataUrl = '';
+            rawVideoBlob = null;
+            const previewVid = document.getElementById('recorded-preview-video');
+            previewVid.pause();
+            previewVid.src = '';
+            switchView('camera');
+        }
+
+        /* =========================================
+           GALERI ALBUM GRID PERSEGI & SINGLE AUTOPLAY
+           ========================================= */
+        async function loadAlbumMedia() {
+            const grid = document.getElementById('album-grid');
+            grid.innerHTML = '<div class="album-status">⏳ Memuat foto &amp; video dari Google Drive...</div>';
+
+            try {
+                const response = await fetch(`${GAS_API_URL}?action=album`);
+                const res = await response.json();
+
+                if (res.status !== 'success') {
+                    grid.innerHTML = `<div class="album-status">Gagal memuat album: ${res.message}</div>`;
+                    return;
+                }
+
+                albumMediaList = res.items;
+                document.getElementById('album-title').textContent = `Album Tamu (${res.total})`;
+
+                if (albumMediaList.length === 0) {
+                    grid.innerHTML = '<div class="album-status">Belum ada foto atau video yang diunggah. Jadilah yang pertama!</div>';
+                    return;
+                }
+
+                grid.innerHTML = '';
+                albumMediaList.forEach((item, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'photo-card';
+                    card.onclick = () => openSingleView(index);
+
+                    const img = document.createElement('img');
+                    img.src = item.thumbUrl;
+                    img.alt = item.uploader;
+                    img.loading = 'lazy';
+                    card.appendChild(img);
+
+                    if (item.type === 'video') {
+                        const vBadge = document.createElement('div');
+                        vBadge.className = 'video-badge';
+                        vBadge.textContent = '▶ VIDEO';
+                        card.appendChild(vBadge);
+                    }
+
+                    const meta = document.createElement('div');
+                    meta.className = 'photo-meta';
+                    meta.textContent = `${item.type === 'video' ? '🎥' : '📸'} ${item.uploader}`;
+                    card.appendChild(meta);
+
+                    grid.appendChild(card);
+                });
+            } catch (err) {
+                grid.innerHTML = '<div class="album-status">Gagal terhubung ke server. Coba tekan Refresh.</div>';
+            }
+        }
+
+        function openSingleView(index) {
+            currentMediaIndex = index;
+            updateSingleView();
+            switchView('single');
+        }
+
+        function closeSingleView() {
+            const vid = document.getElementById('single-active-video');
+            if (vid) {
+                vid.pause();
+                vid.src = '';
+            }
+            document.getElementById('single-media-container').innerHTML = '';
+            switchView('album');
+        }
+
+        function navigateSingle(step) {
+            const nextIndex = currentMediaIndex + step;
+            if (nextIndex >= 0 && nextIndex < albumMediaList.length) {
+                currentMediaIndex = nextIndex;
+                updateSingleView();
+            }
+        }
+
+        function updateSingleView() {
+            const item = albumMediaList[currentMediaIndex];
+            if (!item) return;
+
+            const container = document.getElementById('single-media-container');
+            container.innerHTML = '';
+
+            if (item.type === 'video') {
+                const vidEl = document.createElement('video');
+                vidEl.id = 'single-active-video';
+                vidEl.src = item.streamUrl;
+                vidEl.autoplay = true;
+                vidEl.loop = true;
+                vidEl.muted = true;
+                vidEl.playsInline = true;
+                vidEl.controls = true;
+
+                vidEl.onerror = async () => {
+                    try {
+                        const resp = await fetch(`${GAS_API_URL}?action=video&id=${encodeURIComponent(item.id)}`);
+                        const res = await resp.json();
+                        if (res && res.status === 'success') {
+                            vidEl.src = res.dataUrl;
+                            vidEl.play().catch(() => { });
+                        }
+                    } catch (e) { }
+                };
+
+                container.appendChild(vidEl);
+                vidEl.play().catch(() => { });
+            } else {
+                container.innerHTML = `<img src="${item.fullUrl}" alt="Foto Tamu">`;
+            }
+
+            document.getElementById('single-caption').textContent = `${item.type === 'video' ? '🎥' : '📸'} ${item.uploader}`;
+            document.getElementById('single-time').textContent = `Diunggah pukul ${item.time} WIB`;
+            document.getElementById('single-counter').textContent = `${currentMediaIndex + 1} / ${albumMediaList.length}`;
+
+            document.getElementById('btn-prev-photo').disabled = (currentMediaIndex === 0);
+            document.getElementById('btn-next-photo').disabled = (currentMediaIndex === albumMediaList.length - 1);
+        }
+    </script>
+</body>
+
+</html>
