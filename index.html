@@ -1496,8 +1496,9 @@
             };
 
             mediaRecorder.onstop = () => {
-                const finalMime = mediaRecorder.mimeType || 'video/mp4';
-                rawVideoBlob = new Blob(recordedChunks, { type: finalMime });
+                const rawMime = mediaRecorder.mimeType || 'video/mp4';
+                const cleanMime = rawMime.split(';')[0] || 'video/mp4';
+                rawVideoBlob = new Blob(recordedChunks, { type: cleanMime });
                 openVideoFrameEditor(rawVideoBlob);
             };
 
@@ -1673,8 +1674,9 @@
 
                     recorder.onstop = () => {
                         URL.revokeObjectURL(offVideo.src);
-                        const finalMime = recorder.mimeType || 'video/mp4';
-                        resolve(new Blob(chunks, { type: finalMime }));
+                        const rawMime = recorder.mimeType || 'video/mp4';
+                        const cleanMime = rawMime.split(';')[0] || 'video/mp4';
+                        resolve(new Blob(chunks, { type: cleanMime }));
                     };
 
                     let animId;
