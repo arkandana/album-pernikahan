@@ -1799,13 +1799,43 @@
             switchView('single');
         }
 
-        function closeSingleView() {
+        let activeSingleBlobUrl = '';
+
+        function cleanupSingleMedia() {
             const vid = document.getElementById('single-active-video');
             if (vid) {
                 vid.pause();
-                vid.src = '';
+                vid.removeAttribute('src');
+                vid.load();
+            }
+            if (activeSingleBlobUrl) {
+                URL.revokeObjectURL(activeSingleBlobUrl);
+                activeSingleBlobUrl = '';
             }
             document.getElementById('single-media-container').innerHTML = '';
+        }
+
+        function base64DataUrlToBlobUrl(dataUrl) {
+            const marker = ';base64,';
+            const idx = dataUrl.indexOf(marker);
+            if (idx === -1) return dataUrl;
+
+            const mime = dataUrl.substring(5, idx) || 'video/mp4';
+            const base64 = dataUrl.substring(idx + marker.length);
+            const binaryStr = atob(base64);
+            const len = binaryStr.length;
+            const bytes = new Uint8Array(len);
+
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryStr.charCodeAt(i);
+            }
+
+            const blob = new Blob([bytes], { type: mime });
+            return URL.createObjectURL(blob);
+        }
+
+        function closeSingleView() {
+            cleanupSingleMedia();
             switchView('album');
         }
 
@@ -1817,46 +1847,67 @@
             }
         }
 
-        function updateSingleView() {
+        async function updateSingleView() {
             const item = albumMediaList[currentMediaIndex];
             if (!item) return;
 
+            cleanupSingleMedia();
             const container = document.getElementById('single-media-container');
-            container.innerHTML = '';
-
-            if (item.type === 'video') {
-                const vidEl = document.createElement('video');
-                vidEl.id = 'single-active-video';
-                vidEl.src = item.streamUrl;
-                vidEl.autoplay = true;
-                vidEl.loop = true;
-                vidEl.muted = true;
-                vidEl.playsInline = true;
-                vidEl.controls = true;
-
-                vidEl.onerror = async () => {
-                    try {
-                        const resp = await fetch(`${GAS_API_URL}?action=video&id=${encodeURIComponent(item.id)}`);
-                        const res = await resp.json();
-                        if (res && res.status === 'success') {
-                            vidEl.src = res.dataUrl;
-                            vidEl.play().catch(() => { });
-                        }
-                    } catch (e) { }
-                };
-
-                container.appendChild(vidEl);
-                vidEl.play().catch(() => { });
-            } else {
-                container.innerHTML = `<img src="${item.fullUrl}" alt="Foto Tamu">`;
-            }
 
             document.getElementById('single-caption').textContent = `${item.type === 'video' ? '🎥' : '📸'} ${item.uploader}`;
             document.getElementById('single-time').textContent = `Diunggah pukul ${item.time} WIB`;
             document.getElementById('single-counter').textContent = `${currentMediaIndex + 1} / ${albumMediaList.length}`;
-
             document.getElementById('btn-prev-photo').disabled = (currentMediaIndex === 0);
             document.getElementById('btn-next-photo').disabled = (currentMediaIndex === albumMediaList.length - 1);
+
+            if (item.type !== 'video') {
+                container.innerHTML = `<img src="${item.fullUrl}" alt="Foto Tamu">`;
+                return;
+            }
+
+            // Tampilkan indikator muat saat mengambil aliran video
+            container.innerHTML = '<div style="color:#a1a1aa; font-size:0.9rem;">⏳ Memuat video...</div>';
+            const targetIndex = currentMediaIndex;
+
+            const renderDriveIframeFallback = () => {
+                if (currentMediaIndex !== targetIndex) return;
+                container.innerHTML = `<iframe src="${item.fullUrl}" allow="autoplay; fullscreen" style="width:100%; height:100%; border:none; border-radius:8px; background:#000;"></iframe>`;
+            };
+
+            try {
+                const resp = await fetch(`${GAS_API_URL}?action=video&id=${encodeURIComponent(item.id)}`);
+                const res = await resp.json();
+
+                // Pastikan pengguna belum berpindah ke slide lain saat fetch selesai
+                if (currentMediaIndex !== targetIndex) return;
+
+                if (!res || res.status !== 'success' || !res.dataUrl) {
+                    renderDriveIframeFallback();
+                    return;
+                }
+
+                activeSingleBlobUrl = base64DataUrlToBlobUrl(res.dataUrl);
+
+                const vidEl = document.createElement('video');
+                vidEl.id = 'single-active-video';
+                vidEl.src = activeSingleBlobUrl;
+                vidEl.autoplay = true;
+                vidEl.loop = true;
+                vidEl.muted = true; // Wajib muted agar autoplay berjalan otomatis di HP
+                vidEl.playsInline = true;
+                vidEl.controls = true;
+
+                // Jika format codec video berbeda OS (misal .webm Android dibuka di iPhone), alihkan ke player Drive
+                vidEl.onerror = () => {
+                    renderDriveIframeFallback();
+                };
+
+                container.innerHTML = '';
+                container.appendChild(vidEl);
+                vidEl.play().catch(() => { });
+            } catch (err) {
+                renderDriveIframeFallback();
+            }
         }
     </script>
 </body>
